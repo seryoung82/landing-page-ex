@@ -144,6 +144,9 @@
     align-items:center;
     justify-content:center;
     margin-bottom:12px;
+    font-size:90px;
+    line-height:1;
+    filter:drop-shadow(0 6px 14px rgba(0,0,0,0.35));
   }
   .weather-name{
     font-size:22px;
@@ -158,128 +161,6 @@
   .extra{
     color:var(--muted);
     font-size:13px;
-  }
-
-  /* ---- Weather Icons (CSS only) ---- */
-  .icon{ position:relative; width:110px; height:110px; }
-
-  /* Sun */
-  .icon.sun .core{
-    position:absolute; top:50%; left:50%;
-    width:56px; height:56px;
-    background:radial-gradient(circle at 35% 30%, #fff6c8, #ffd54f 60%, #ffb300);
-    border-radius:50%;
-    transform:translate(-50%,-50%);
-    box-shadow:0 0 30px rgba(255,193,7,0.7);
-  }
-  .icon.sun .ray{
-    position:absolute; top:50%; left:50%;
-    width:6px; height:20px;
-    background:#ffd54f;
-    border-radius:3px;
-    transform-origin:50% 55px;
-  }
-
-  /* Cloud */
-  .icon.cloud .puff{
-    position:absolute;
-    background:#eceff4;
-    border-radius:50%;
-  }
-  .icon.cloud .puff1{ width:50px; height:50px; top:45px; left:15px; }
-  .icon.cloud .puff2{ width:64px; height:64px; top:28px; left:38px; }
-  .icon.cloud .puff3{ width:44px; height:44px; top:48px; left:70px; }
-  .icon.cloud .base{
-    position:absolute;
-    width:90px; height:34px;
-    background:#eceff4;
-    border-radius:20px;
-    top:62px; left:10px;
-  }
-
-  /* Rain (umbrella) */
-  .icon.rain .canopy{
-    position:absolute;
-    top:20px; left:10px;
-    width:90px; height:50px;
-    background:#ff6b6b;
-    border-radius:90px 90px 0 0;
-  }
-  .icon.rain .canopy::before,
-  .icon.rain .canopy::after{
-    content:"";
-    position:absolute;
-    bottom:-1px;
-    width:30px; height:20px;
-    background:#182848;
-    border-radius:0 0 30px 30px;
-  }
-  .icon.rain .canopy::before{ left:0; }
-  .icon.rain .canopy::after{ right:0; }
-  .icon.rain .canopy-mid{
-    position:absolute;
-    bottom:-1px; left:30px;
-    width:30px; height:20px;
-    background:#182848;
-    border-radius:0 0 30px 30px;
-  }
-  .icon.rain .pole{
-    position:absolute;
-    top:68px; left:53px;
-    width:4px; height:32px;
-    background:#d5d9e6;
-    border-radius:2px;
-  }
-  .icon.rain .handle{
-    position:absolute;
-    top:94px; left:48px;
-    width:14px; height:14px;
-    border:4px solid #d5d9e6;
-    border-top:none;
-    border-right:none;
-    border-radius:0 0 0 14px;
-  }
-  .icon.rain .drop{
-    position:absolute;
-    width:6px; height:10px;
-    background:#7fd8ff;
-    border-radius:0 50% 50% 50%;
-    transform:rotate(45deg);
-  }
-
-  /* Snowman */
-  .icon.snow .ball{
-    position:absolute;
-    left:50%;
-    background:#ffffff;
-    border-radius:50%;
-    transform:translateX(-50%);
-    box-shadow:inset -4px -4px 8px rgba(0,0,0,0.08);
-  }
-  .icon.snow .ball.large{ width:60px; height:60px; top:52px; }
-  .icon.snow .ball.medium{ width:46px; height:46px; top:16px; }
-  .icon.snow .ball.small{ width:30px; height:30px; top:-10px; }
-  .icon.snow .stage-inner{ position:relative; width:100%; height:100%; top:20px; }
-  .icon.snow .eye{
-    position:absolute; width:4px; height:4px; background:#333; border-radius:50%;
-  }
-  .icon.snow .nose{
-    position:absolute;
-    width:0; height:0;
-    border-top:3px solid transparent;
-    border-bottom:3px solid transparent;
-    border-left:10px solid #ff8f3f;
-  }
-  .icon.snow .button{
-    position:absolute; width:4px; height:4px; background:#333; border-radius:50%;
-  }
-  .icon.snow .arm{
-    position:absolute; width:24px; height:3px; background:#8d6e63; border-radius:2px;
-  }
-  .icon.snow .flake{
-    position:absolute;
-    color:#eaf6ff;
-    font-size:12px;
   }
 
   footer{
@@ -358,59 +239,6 @@
     return { ...type, temp, humidity, feelsLike };
   }
 
-  function buildIconMarkup(key) {
-    switch (key) {
-      case 'sun':
-        return `
-          <div class="icon sun">
-            ${Array.from({length: 8}).map((_, i) =>
-              `<div class="ray" style="transform: translate(-50%,-50%) rotate(${i * 45}deg) translateY(-40px);"></div>`
-            ).join('')}
-            <div class="core"></div>
-          </div>`;
-      case 'cloud':
-        return `
-          <div class="icon cloud">
-            <div class="puff puff1"></div>
-            <div class="puff puff2"></div>
-            <div class="puff puff3"></div>
-            <div class="base"></div>
-          </div>`;
-      case 'rain':
-        return `
-          <div class="icon rain">
-            <div class="canopy"><div class="canopy-mid"></div></div>
-            <div class="pole"></div>
-            <div class="handle"></div>
-            <div class="drop" style="top:88px; left:20px;"></div>
-            <div class="drop" style="top:96px; left:34px;"></div>
-            <div class="drop" style="top:88px; left:78px;"></div>
-          </div>`;
-      case 'snow':
-        return `
-          <div class="icon snow">
-            <div class="stage-inner">
-              <div class="ball large"></div>
-              <div class="ball medium">
-                <div class="eye" style="left:14px; top:16px;"></div>
-                <div class="eye" style="left:28px; top:16px;"></div>
-                <div class="nose" style="left:21px; top:21px;"></div>
-                <div class="arm" style="left:-14px; top:20px; transform:rotate(20deg);"></div>
-                <div class="arm" style="left:38px; top:20px; transform:rotate(-20deg);"></div>
-              </div>
-              <div class="ball small"></div>
-              <div class="button" style="left:24px; top:56px;"></div>
-              <div class="button" style="left:24px; top:66px;"></div>
-              <div class="button" style="left:24px; top:76px;"></div>
-              <div class="flake" style="left:-6px; top:-8px;">❄</div>
-              <div class="flake" style="left:96px; top:6px;">❄</div>
-            </div>
-          </div>`;
-      default:
-        return '';
-    }
-  }
-
   const monthLabelEl = document.getElementById('monthLabel');
   const daysGridEl = document.getElementById('daysGrid');
   const selectedDateLabelEl = document.getElementById('selectedDateLabel');
@@ -468,7 +296,7 @@
   function renderDetail() {
     const weather = getWeatherForDate(selected.year, selected.month, selected.day);
     selectedDateLabelEl.textContent = `${selected.year}년 ${MONTH_NAMES[selected.month]} ${selected.day}일`;
-    iconStageEl.innerHTML = buildIconMarkup(weather.key);
+    iconStageEl.textContent = MINI_EMOJI[weather.key];
     weatherNameEl.textContent = weather.label;
     tempEl.textContent = `${weather.temp}°C`;
     extraEl.textContent = `습도 ${weather.humidity}% · 체감 ${weather.feelsLike}°C`;
