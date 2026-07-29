@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>오늘의 날씨</title>
+<style>
+  :root{
+    --bg1:#4b6cb7;
+    --bg2:#182848;
+    --card-bg:rgba(255,255,255,0.12);
+    --card-border:rgba(255,255,255,0.25);
+    --text:#f4f6fb;
+    --muted:#c7d0e8;
+    --accent:#ffd166;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100vh;
+    font-family:"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+    background:linear-gradient(135deg,var(--bg1),var(--bg2));
+    color:var(--text);
+    display:flex;
+    justify-content:center;
+    padding:32px 16px;
+  }
+  .app{
+    width:100%;
+    max-width:960px;
+  }
+  h1{
+    text-align:center;
+    font-size:28px;
+    margin-bottom:4px;
+  }
+  .subtitle{
+    text-align:center;
+    color:var(--muted);
+    margin-bottom:28px;
+    font-size:14px;
+  }
+  .layout{
+    display:grid;
+    grid-template-columns:1.2fr 1fr;
+    gap:24px;
+  }
+  @media (max-width: 720px){
+    .layout{grid-template-columns:1fr;}
+  }
+  .card{
+    background:var(--card-bg);
+    border:1px solid var(--card-border);
+    border-radius:16px;
+    padding:20px;
+    backdrop-filter:blur(6px);
+  }
+  .calendar-header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:16px;
+  }
+  .calendar-header button{
+    background:rgba(255,255,255,0.15);
+    border:none;
+    color:var(--text);
+    width:32px;
+    height:32px;
+    border-radius:8px;
+    cursor:pointer;
+    font-size:16px;
+  }
+  .calendar-header button:hover{
+    background:rgba(255,255,255,0.3);
+  }
+  .month-label{
+    font-size:18px;
+    font-weight:600;
+  }
+  .weekdays, .days{
+    display:grid;
+    grid-template-columns:repeat(7,1fr);
+    gap:6px;
+  }
+  .weekdays div{
+    text-align:center;
+    font-size:12px;
+    color:var(--muted);
+    padding-bottom:8px;
+  }
+  .day{
+    position:relative;
+    aspect-ratio:1/1;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    border-radius:10px;
+    cursor:pointer;
+    background:rgba(255,255,255,0.06);
+    border:1px solid transparent;
+    transition:background .15s, transform .1s;
+  }
+  .day:hover{
+    background:rgba(255,255,255,0.18);
+  }
+  .day.empty{
+    cursor:default;
+    background:transparent;
+  }
+  .day.selected{
+    border-color:var(--accent);
+    background:rgba(255,209,102,0.2);
+  }
+  .day.today .date-num{
+    color:var(--accent);
+    font-weight:700;
+  }
+  .date-num{
+    font-size:13px;
+  }
+  .mini-icon{
+    font-size:14px;
+    margin-top:2px;
+    line-height:1;
+  }
+  .detail{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    text-align:center;
+    justify-content:center;
+  }
+  .detail .date-title{
+    font-size:15px;
+    color:var(--muted);
+    margin-bottom:8px;
+  }
+  .icon-stage{
+    width:140px;
+    height:140px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    margin-bottom:12px;
+  }
+  .weather-name{
+    font-size:22px;
+    font-weight:700;
+    margin-bottom:4px;
+  }
+  .temp{
+    font-size:36px;
+    font-weight:800;
+    margin-bottom:6px;
+  }
+  .extra{
+    color:var(--muted);
+    font-size:13px;
+  }
+
+  /* ---- Weather Icons (CSS only) ---- */
+  .icon{ position:relative; width:110px; height:110px; }
+
+  /* Sun */
+  .icon.sun .core{
+    position:absolute; top:50%; left:50%;
+    width:56px; height:56px;
+    background:radial-gradient(circle at 35% 30%, #fff6c8, #ffd54f 60%, #ffb300);
+    border-radius:50%;
+    transform:translate(-50%,-50%);
+    box-shadow:0 0 30px rgba(255,193,7,0.7);
+  }
+  .icon.sun .ray{
+    position:absolute; top:50%; left:50%;
+    width:6px; height:20px;
+    background:#ffd54f;
+    border-radius:3px;
+    transform-origin:50% 55px;
+  }
+
+  /* Cloud */
+  .icon.cloud .puff{
+    position:absolute;
+    background:#eceff4;
+    border-radius:50%;
+  }
+  .icon.cloud .puff1{ width:50px; height:50px; top:45px; left:15px; }
+  .icon.cloud .puff2{ width:64px; height:64px; top:28px; left:38px; }
+  .icon.cloud .puff3{ width:44px; height:44px; top:48px; left:70px; }
+  .icon.cloud .base{
+    position:absolute;
+    width:90px; height:34px;
+    background:#eceff4;
+    border-radius:20px;
+    top:62px; left:10px;
+  }
+
+  /* Rain (umbrella) */
+  .icon.rain .canopy{
+    position:absolute;
+    top:20px; left:10px;
+    width:90px; height:50px;
+    background:#ff6b6b;
+    border-radius:90px 90px 0 0;
+  }
+  .icon.rain .canopy::before,
+  .icon.rain .canopy::after{
+    content:"";
+    position:absolute;
+    bottom:-1px;
+    width:30px; height:20px;
+    background:#182848;
+    border-radius:0 0 30px 30px;
+  }
+  .icon.rain .canopy::before{ left:0; }
+  .icon.rain .canopy::after{ right:0; }
+  .icon.rain .canopy-mid{
+    position:absolute;
+    bottom:-1px; left:30px;
+    width:30px; height:20px;
+    background:#182848;
+    border-radius:0 0 30px 30px;
+  }
+  .icon.rain .pole{
+    position:absolute;
+    top:68px; left:53px;
+    width:4px; height:32px;
+    background:#d5d9e6;
+    border-radius:2px;
+  }
+  .icon.rain .handle{
+    position:absolute;
+    top:94px; left:48px;
+    width:14px; height:14px;
+    border:4px solid #d5d9e6;
+    border-top:none;
+    border-right:none;
+    border-radius:0 0 0 14px;
+  }
+  .icon.rain .drop{
+    position:absolute;
+    width:6px; height:10px;
+    background:#7fd8ff;
+    border-radius:0 50% 50% 50%;
+    transform:rotate(45deg);
+  }
+
+  /* Snowman */
+  .icon.snow .ball{
+    position:absolute;
+    left:50%;
+    background:#ffffff;
+    border-radius:50%;
+    transform:translateX(-50%);
+    box-shadow:inset -4px -4px 8px rgba(0,0,0,0.08);
+  }
+  .icon.snow .ball.large{ width:60px; height:60px; top:52px; }
+  .icon.snow .ball.medium{ width:46px; height:46px; top:16px; }
+  .icon.snow .ball.small{ width:30px; height:30px; top:-10px; }
+  .icon.snow .stage-inner{ position:relative; width:100%; height:100%; top:20px; }
+  .icon.snow .eye{
+    position:absolute; width:4px; height:4px; background:#333; border-radius:50%;
+  }
+  .icon.snow .nose{
+    position:absolute;
+    width:0; height:0;
+    border-top:3px solid transparent;
+    border-bottom:3px solid transparent;
+    border-left:10px solid #ff8f3f;
+  }
+  .icon.snow .button{
+    position:absolute; width:4px; height:4px; background:#333; border-radius:50%;
+  }
+  .icon.snow .arm{
+    position:absolute; width:24px; height:3px; background:#8d6e63; border-radius:2px;
+  }
+  .icon.snow .flake{
+    position:absolute;
+    color:#eaf6ff;
+    font-size:12px;
+  }
+
+  footer{
+    text-align:center;
+    color:var(--muted);
+    font-size:12px;
+    margin-top:24px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>🌤️ 오늘의 날씨</h1>
+  <p class="subtitle">날짜를 클릭하면 해당 날짜의 날씨를 확인할 수 있어요 (연습용 - 임의 데이터)</p>
+
+  <div class="layout">
+    <div class="card">
+      <div class="calendar-header">
+        <button id="prevMonth" aria-label="이전 달">‹</button>
+        <div class="month-label" id="monthLabel"></div>
+        <button id="nextMonth" aria-label="다음 달">›</button>
+      </div>
+      <div class="weekdays">
+        <div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div>
+      </div>
+      <div class="days" id="daysGrid"></div>
+    </div>
+
+    <div class="card detail">
+      <div class="date-title" id="selectedDateLabel">날짜를 선택해 주세요</div>
+      <div class="icon-stage" id="iconStage"></div>
+      <div class="weather-name" id="weatherName">-</div>
+      <div class="temp" id="temp">--°</div>
+      <div class="extra" id="extra">습도 --% · 체감 --°</div>
+    </div>
+  </div>
+
+  <footer>연습용 웹사이트이며 실제 날씨 정보가 아닙니다.</footer>
+</div>
+
+<script>
+  const WEATHER_TYPES = [
+    { key: 'sun',  label: '맑음', tempRange: [24, 34], humidityRange: [20, 45] },
+    { key: 'cloud',label: '흐림', tempRange: [15, 25], humidityRange: [40, 65] },
+    { key: 'rain', label: '비',   tempRange: [12, 22], humidityRange: [65, 90] },
+    { key: 'snow', label: '눈',   tempRange: [-8, 2],  humidityRange: [50, 75] },
+  ];
+
+  const MINI_EMOJI = { sun: '☀️', cloud: '☁️', rain: '☔', snow: '⛄' };
+
+  // Deterministic pseudo-random generator seeded by date, so each date always
+  // shows the same weather within a session-independent way (same day => same result on reload too).
+  function seededRandom(seed) {
+    let x = Math.sin(seed) * 10000;
+    return x - Math.floor(x);
+  }
+
+  function dateSeed(year, month, day) {
+    return year * 10000 + (month + 1) * 100 + day;
+  }
+
+  function getWeatherForDate(year, month, day) {
+    const seed = dateSeed(year, month, day);
+    const r1 = seededRandom(seed);
+    const r2 = seededRandom(seed + 0.5);
+    const r3 = seededRandom(seed + 0.75);
+
+    const typeIndex = Math.floor(r1 * WEATHER_TYPES.length);
+    const type = WEATHER_TYPES[typeIndex];
+    const [tMin, tMax] = type.tempRange;
+    const [hMin, hMax] = type.humidityRange;
+    const temp = Math.round(tMin + r2 * (tMax - tMin));
+    const humidity = Math.round(hMin + r3 * (hMax - hMin));
+    const feelsLike = temp + Math.round((seededRandom(seed + 1.2) - 0.5) * 4);
+
+    return { ...type, temp, humidity, feelsLike };
+  }
+
+  function buildIconMarkup(key) {
+    switch (key) {
+      case 'sun':
+        return `
+          <div class="icon sun">
+            ${Array.from({length: 8}).map((_, i) =>
+              `<div class="ray" style="transform: translate(-50%,-50%) rotate(${i * 45}deg) translateY(-40px);"></div>`
+            ).join('')}
+            <div class="core"></div>
+          </div>`;
+      case 'cloud':
+        return `
+          <div class="icon cloud">
+            <div class="puff puff1"></div>
+            <div class="puff puff2"></div>
+            <div class="puff puff3"></div>
+            <div class="base"></div>
+          </div>`;
+      case 'rain':
+        return `
+          <div class="icon rain">
+            <div class="canopy"><div class="canopy-mid"></div></div>
+            <div class="pole"></div>
+            <div class="handle"></div>
+            <div class="drop" style="top:88px; left:20px;"></div>
+            <div class="drop" style="top:96px; left:34px;"></div>
+            <div class="drop" style="top:88px; left:78px;"></div>
+          </div>`;
+      case 'snow':
+        return `
+          <div class="icon snow">
+            <div class="stage-inner">
+              <div class="ball large"></div>
+              <div class="ball medium">
+                <div class="eye" style="left:14px; top:16px;"></div>
+                <div class="eye" style="left:28px; top:16px;"></div>
+                <div class="nose" style="left:21px; top:21px;"></div>
+                <div class="arm" style="left:-14px; top:20px; transform:rotate(20deg);"></div>
+                <div class="arm" style="left:38px; top:20px; transform:rotate(-20deg);"></div>
+              </div>
+              <div class="ball small"></div>
+              <div class="button" style="left:24px; top:56px;"></div>
+              <div class="button" style="left:24px; top:66px;"></div>
+              <div class="button" style="left:24px; top:76px;"></div>
+              <div class="flake" style="left:-6px; top:-8px;">❄</div>
+              <div class="flake" style="left:96px; top:6px;">❄</div>
+            </div>
+          </div>`;
+      default:
+        return '';
+    }
+  }
+
+  const monthLabelEl = document.getElementById('monthLabel');
+  const daysGridEl = document.getElementById('daysGrid');
+  const selectedDateLabelEl = document.getElementById('selectedDateLabel');
+  const iconStageEl = document.getElementById('iconStage');
+  const weatherNameEl = document.getElementById('weatherName');
+  const tempEl = document.getElementById('temp');
+  const extraEl = document.getElementById('extra');
+
+  const today = new Date();
+  let viewYear = today.getFullYear();
+  let viewMonth = today.getMonth(); // 0-indexed
+  let selected = { year: viewYear, month: viewMonth, day: today.getDate() };
+
+  const MONTH_NAMES = ['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
+
+  function renderCalendar() {
+    monthLabelEl.textContent = `${viewYear}년 ${MONTH_NAMES[viewMonth]}`;
+    daysGridEl.innerHTML = '';
+
+    const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+    const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+
+    for (let i = 0; i < firstDay; i++) {
+      const empty = document.createElement('div');
+      empty.className = 'day empty';
+      daysGridEl.appendChild(empty);
+    }
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const cell = document.createElement('div');
+      cell.className = 'day';
+
+      const isToday = viewYear === today.getFullYear() && viewMonth === today.getMonth() && day === today.getDate();
+      const isSelected = viewYear === selected.year && viewMonth === selected.month && day === selected.day;
+      if (isToday) cell.classList.add('today');
+      if (isSelected) cell.classList.add('selected');
+
+      const weather = getWeatherForDate(viewYear, viewMonth, day);
+
+      cell.innerHTML = `
+        <div class="date-num">${day}</div>
+        <div class="mini-icon">${MINI_EMOJI[weather.key]}</div>
+      `;
+
+      cell.addEventListener('click', () => {
+        selected = { year: viewYear, month: viewMonth, day };
+        renderCalendar();
+        renderDetail();
+      });
+
+      daysGridEl.appendChild(cell);
+    }
+  }
+
+  function renderDetail() {
+    const weather = getWeatherForDate(selected.year, selected.month, selected.day);
+    selectedDateLabelEl.textContent = `${selected.year}년 ${MONTH_NAMES[selected.month]} ${selected.day}일`;
+    iconStageEl.innerHTML = buildIconMarkup(weather.key);
+    weatherNameEl.textContent = weather.label;
+    tempEl.textContent = `${weather.temp}°C`;
+    extraEl.textContent = `습도 ${weather.humidity}% · 체감 ${weather.feelsLike}°C`;
+  }
+
+  document.getElementById('prevMonth').addEventListener('click', () => {
+    viewMonth -= 1;
+    if (viewMonth < 0) { viewMonth = 11; viewYear -= 1; }
+    renderCalendar();
+  });
+
+  document.getElementById('nextMonth').addEventListener('click', () => {
+    viewMonth += 1;
+    if (viewMonth > 11) { viewMonth = 0; viewYear += 1; }
+    renderCalendar();
+  });
+
+  renderCalendar();
+  renderDetail();
+</script>
+</body>
+</html>
